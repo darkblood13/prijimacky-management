@@ -1406,7 +1406,9 @@
     const w = WALLS.some(([id]) => id === S.settings.wall) ? S.settings.wall : 'noc';
     document.documentElement.setAttribute('data-wall', w);
     try { localStorage.setItem('mng-wall', w); } catch (e) { /* ignore */ }
-    document.documentElement.setAttribute('data-glass', 'frost');
+    const g = S.settings.glass === 'frost' ? 'frost' : 'clear';
+    document.documentElement.setAttribute('data-glass', g);
+    try { localStorage.setItem('mng-glass', g); } catch (e) { /* ignore */ }
     applyProfile();
   }
   function wallPicker() {
@@ -1432,7 +1434,8 @@
           h('div', { class: 'row', style: 'gap:8px' }, h('button', { class: 'btn small', type: 'button', onclick: () => setDate('2027-01-21') }, '21. 1. 2027 (letní semestr)'), h('button', { class: 'btn small', type: 'button', onclick: () => setDate('2027-06-16') }, '16. 6. 2027 (zimní semestr)'))),
         h('div', { class: 'field' }, h('label', { for: 'set-new' }, 'Nových kartiček denně (nejméně)'), per,
           newPerDay() > (S.settings.newPerDay || 25) ? h('span', { class: 'muted', style: 'font-size:var(--t-xs)' }, `Podle termínu zkoušky kurz dnes pustí až ${newPerDay()} nových kartiček, aby do zkoušky přišly na řadu všechny.`) : null)),
-      h('div', { class: 'card stack' }, h('h3', null, 'Tapeta'), wallPicker()),
+      h('div', { class: 'card stack' }, h('h3', null, 'Tapeta'), wallPicker(),
+        segField('Sklo', [['clear', 'průhledné'], ['frost', 'matné']], S.settings.glass === 'frost' ? 'frost' : 'clear', (v) => { S.settings.glass = v; S.sT = Date.now(); applyTheme(); save(); })),
       h('div', { class: 'card stack' }, h('h3', null, 'Účet a uložení pokroku'),
         Sync.uid ? h('p', null, 'Přihlášeno jako ', h('b', null, Sync.email), '. Pokrok se ukládá do účtu a je stejný na každém zařízení, kde se přihlásíš.') : h('p', { class: 'muted' }, 'Pokrok je jen v tomto prohlížeči.'),
         Sync.uid ? h('div', { class: 'row' },
