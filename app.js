@@ -450,9 +450,16 @@
   }
 
   // ---------- rewards: badges unlock profile pictures and backgrounds ----------
-  const AV_NAME = { kocka: 'Kočička', zajic: 'Zajíček', medvidek: 'Medvídek', kuratko: 'Kuřátko', jezek: 'Ježek', panda: 'Panda', koala: 'Koala', sova: 'Sova', liska: 'Liška', vlastovka: 'Vlaštovka', tucnak: 'Tučňák', zirafa: 'Žirafa', zelva: 'Želvička', krystal: 'Krystal', glob: 'Zeměkoule', balon: 'Balón', dracek: 'Dráček', jednorozec: 'Jednorožec', motyl: 'Motýlek', delfin: 'Delfín', mesic: 'Měsíček' };
-  const AV_FREE = ['kocka', 'zajic', 'medvidek', 'kuratko'];
-  const MOD_AV = { 1: 'glob', 2: 'balon', 3: 'dracek' };
+  const AV_NAME = { gamepad: 'Gamepad', rytir: 'Rytíř', vlk: 'Vlk', robot: 'Robot', ninja: 'Ninja', viking: 'Viking', samuraj: 'Samuraj', tygr: 'Tygr', havran: 'Havran', carodej: 'Čaroděj', spartan: 'Sparťan', astronaut: 'Astronaut', mecha: 'Mecha', orel: 'Orel', kyborg: 'Kyborg', stin: 'Noční stín', raketa: 'Raketa', lev: 'Lev', drak: 'Drak', minotaur: 'Minotaur', legenda: 'Legenda' };
+  const AV_FREE = ['gamepad', 'rytir', 'vlk', 'robot'];
+  const MOD_AV = { 1: 'raketa', 2: 'lev', 3: 'drak' };
+  // the first set of pictures (animals) was replaced by game icons: an old saved choice maps to the picture of the same badge
+  const AV_OLD = { kocka: 'gamepad', zajic: 'rytir', medvidek: 'vlk', kuratko: 'robot', jezek: 'ninja', panda: 'viking', koala: 'samuraj', sova: 'carodej', liska: 'tygr', zelva: 'spartan', tucnak: 'astronaut', zirafa: 'mecha', vlastovka: 'orel', krystal: 'kyborg', glob: 'raketa', balon: 'lev', dracek: 'drak', jednorozec: 'legenda', motyl: 'havran', delfin: 'minotaur', mesic: 'stin' };
+  const avId = (id) => AV_OLD[id] || id;
+  const RARITY = { common: 'běžná', rare: 'vzácná', epic: 'epická', legendary: 'legendární' };
+  const rarityOf = (id) => (window.KURZ_ART && window.KURZ_ART.rarity && window.KURZ_ART.rarity[id]) || 'common';
+  // wallpapers: five are free, the other nine are rewards for the trophy badges (see badges())
+  const WALL_FREE = ['noc', 'kobalt', 'grafit', 'smaragd', 'petrolej'];
   // backgrounds are whole generated pictures (assets/bg/<id>.webp, thumbnail <id>-mini.webp); l/d = page tint in light/dark,
   // n = night colour: in dark mode the picture is multiplied with it (an evening version of the same picture)
   // h, c = hue and colourfulness of the whole colour theme that comes with the picture (accent, panels, text, lines)
@@ -485,39 +492,40 @@
     if (BADGES) return BADGES;
     const one = (v) => [v ? 1 : 0, 1];
     BADGES = [
-      { id: 'lekce-1', name: 'První lekce', how: 'Dokonči první lekci i s ověřením.', av: 'jezek', p: (x) => [x.P.lessons, 1] },
-      { id: 'lekce-10', name: 'Rozjeto', how: 'Dokonči 10 lekcí.', av: 'panda', p: (x) => [x.P.lessons, 10] },
-      { id: 'lekce-25', name: 'Za polovinou', how: 'Dokonči 25 lekcí.', av: 'koala', p: (x) => [x.P.lessons, 25] },
-      { id: 'lekce-vse', name: 'Všechno přečteno', how: `Dokonči všech ${IDX.lessonOrder.length} lekcí.`, av: 'sova', p: (x) => [x.P.lessons, x.P.Ls] },
-      { id: 'perfekt-1', name: 'Bez chybičky', how: 'Ověření lekce na 100 %.', av: 'liska', p: (x) => [x.perfect, 1] },
-      { id: 'perfekt-3', name: 'Tři z tří', how: 'Tři ověření lekcí po sobě na 100 %.', tr: 1, p: (x) => [x.maxRun, 3] },
-      { id: 'perfekt-5', name: 'Pět v řadě', how: 'Pět ověření lekcí po sobě na 100 %.', tr: 1, p: (x) => [x.maxRun, 5] },
-      { id: 'perfekt-10', name: 'Deset perfektních', how: 'Deset ověření lekcí na 100 % (nemusí jít po sobě).', tr: 1, p: (x) => [x.perfect, 10] },
-      { id: 'test-1', name: 'První test', how: 'Udělej první test tématu.', tr: 1, p: (x) => [x.topicTests, 1] },
-      { id: 'temata-3', name: 'Tři témata', how: `Splň testy tří témat aspoň na ${PASS} %.`, av: 'zelva', p: (x) => [x.P.tPassed, 3] },
-      { id: 'temata-7', name: 'Polovina témat', how: `Splň testy sedmi témat aspoň na ${PASS} %.`, av: 'tucnak', p: (x) => [x.P.tPassed, 7] },
-      { id: 'temata-vse', name: 'Všechna témata', how: `Splň testy všech ${C.topics.length} témat aspoň na ${PASS} %.`, av: 'zirafa', p: (x) => [x.P.tPassed, x.P.T] },
-      { id: 'vzor-50', name: 'Vzor zvládnut', how: 'Vzorový test aspoň na 50 %, tedy nad hranicí přijímaček.', av: 'vlastovka', p: (x) => one(x.bestSample >= 50) },
-      { id: 'vzor-80', name: 'Vzor na jedničku', how: 'Vzorový test aspoň na 80 %.', av: 'krystal', p: (x) => one(x.bestSample >= 80) },
-      { id: 'tema-100', name: 'Plný počet', how: 'Test tématu nebo modulu na 100 %.', tr: 1, p: (x) => [x.topic100, 1] },
+      { id: 'lekce-1', name: 'První lekce', how: 'Dokonči první lekci i s ověřením.', av: 'ninja', p: (x) => [x.P.lessons, 1] },
+      { id: 'lekce-10', name: 'Rozjeto', how: 'Dokonči 10 lekcí.', av: 'viking', p: (x) => [x.P.lessons, 10] },
+      { id: 'lekce-25', name: 'Za polovinou', how: 'Dokonči 25 lekcí.', av: 'samuraj', p: (x) => [x.P.lessons, 25] },
+      { id: 'lekce-vse', name: 'Všechno přečteno', how: `Dokonči všech ${IDX.lessonOrder.length} lekcí.`, av: 'carodej', p: (x) => [x.P.lessons, x.P.Ls] },
+      { id: 'perfekt-1', name: 'Bez chybičky', how: 'Ověření lekce na 100 %.', av: 'tygr', p: (x) => [x.perfect, 1] },
+      { id: 'perfekt-3', name: 'Tři z tří', how: 'Tři ověření lekcí po sobě na 100 %.', wall: 'mentol', p: (x) => [x.maxRun, 3] },
+      { id: 'perfekt-5', name: 'Pět v řadě', how: 'Pět ověření lekcí po sobě na 100 %.', wall: 'terakota', p: (x) => [x.maxRun, 5] },
+      { id: 'perfekt-10', name: 'Deset perfektních', how: 'Deset ověření lekcí na 100 % (nemusí jít po sobě).', wall: 'fuchsie', p: (x) => [x.perfect, 10] },
+      { id: 'test-1', name: 'První test', how: 'Udělej první test tématu.', wall: 'oliva', p: (x) => [x.topicTests, 1] },
+      { id: 'temata-3', name: 'Tři témata', how: `Splň testy tří témat aspoň na ${PASS} %.`, av: 'spartan', p: (x) => [x.P.tPassed, 3] },
+      { id: 'temata-7', name: 'Polovina témat', how: `Splň testy sedmi témat aspoň na ${PASS} %.`, av: 'astronaut', p: (x) => [x.P.tPassed, 7] },
+      { id: 'temata-vse', name: 'Všechna témata', how: `Splň testy všech ${C.topics.length} témat aspoň na ${PASS} %.`, av: 'mecha', p: (x) => [x.P.tPassed, x.P.T] },
+      { id: 'vzor-50', name: 'Vzor zvládnut', how: 'Vzorový test aspoň na 50 %, tedy nad hranicí přijímaček.', av: 'orel', p: (x) => one(x.bestSample >= 50) },
+      { id: 'vzor-80', name: 'Vzor na jedničku', how: 'Vzorový test aspoň na 80 %.', av: 'kyborg', p: (x) => one(x.bestSample >= 80) },
+      { id: 'tema-100', name: 'Plný počet', how: 'Test tématu nebo modulu na 100 %.', wall: 'svestka', p: (x) => [x.topic100, 1] },
       ...modules().map((m) => ({ id: 'modul-' + m, name: `Modul ${m} celý`, how: `Všechny lekce, testy témat i test modulu ${m} (testy aspoň na ${PASS} %).`, av: MOD_AV[m], p: (x) => [pct(x.P.mod[m].frac), 100] })),
-      { id: 'kurz', name: 'Celý kurz', how: 'Pokrok celého kurzu na 100 %.', av: 'jednorozec', p: (x) => [pct(x.P.frac), 100] },
-      { id: 'serie-3', name: 'Tři dny v řadě', how: 'Uč se tři dny po sobě.', tr: 1, p: (x) => [x.dMax, 3] },
-      { id: 'serie-7', name: 'Celý týden', how: 'Uč se sedm dní po sobě.', av: 'motyl', p: (x) => [x.dMax, 7] },
-      { id: 'serie-14', name: 'Dva týdny v ohni', how: 'Ohýnek hoří 14 dní po sobě.', tr: 1, p: (x) => [x.dMax, 14] },
-      { id: 'serie-30', name: 'Měsíc bez přestávky', how: 'Ohýnek hoří 30 dní po sobě.', tr: 1, p: (x) => [x.dMax, 30] },
-      { id: 'generalka', name: 'Generálka na jedničku', how: 'Simulace přijímaček aspoň na 90 %.', av: 'delfin', p: (x) => one(x.bestExam >= 90) },
-      { id: 'karticky', name: 'Sto kartiček', how: 'Zapamatuj si 100 kartiček (aspoň 3. přihrádka).', tr: 1, p: (x) => [x.cards, 100] },
-      { id: 'noc', name: 'Noční studium', how: 'Dokonči lekci nebo test mezi 22. a 4. hodinou.', av: 'mesic', secret: true, p: (x) => one(x.night) },
+      { id: 'kurz', name: 'Celý kurz', how: 'Pokrok celého kurzu na 100 %.', av: 'legenda', p: (x) => [pct(x.P.frac), 100] },
+      { id: 'serie-3', name: 'Tři dny v řadě', how: 'Uč se tři dny po sobě.', wall: 'pisek', p: (x) => [x.dMax, 3] },
+      { id: 'serie-7', name: 'Celý týden', how: 'Uč se sedm dní po sobě.', av: 'havran', p: (x) => [x.dMax, 7] },
+      { id: 'serie-14', name: 'Dva týdny v ohni', how: 'Ohýnek hoří 14 dní po sobě.', wall: 'koral', p: (x) => [x.dMax, 14] },
+      { id: 'serie-30', name: 'Měsíc bez přestávky', how: 'Ohýnek hoří 30 dní po sobě.', wall: 'safran', p: (x) => [x.dMax, 30] },
+      { id: 'generalka', name: 'Generálka na jedničku', how: 'Simulace přijímaček aspoň na 90 %.', av: 'minotaur', p: (x) => one(x.bestExam >= 90) },
+      { id: 'karticky', name: 'Sto kartiček', how: 'Zapamatuj si 100 kartiček (aspoň 3. přihrádka).', wall: 'levandule', p: (x) => [x.cards, 100] },
+      { id: 'noc', name: 'Noční studium', how: 'Dokonči lekci nebo test mezi 22. a 4. hodinou.', av: 'stin', secret: true, p: (x) => one(x.night) },
     ];
     return BADGES;
   }
   const isEarned = (b, x) => { const [v, max] = b.p(x); return v >= max; };
   const earnedOf = (x) => badges().filter((b) => isEarned(b, x));
-  const rewardName = (b) => (b.av ? 'profilovka ' + AV_NAME[b.av] : 'trofej do sbírky');
+  const wallName = (id) => (WALLS.find((w) => w[0] === id) || [id, id])[1];
+  const rewardName = (b) => (b.av ? RARITY[rarityOf(b.av)] + ' profilovka ' + AV_NAME[b.av] : b.wall ? 'tapeta ' + wallName(b.wall) : 'trofej do sbírky');
   function unlocked() {
     const got = earnedOf(rewardCtx(S));
-    return { av: new Set([...AV_FREE, ...got.filter((b) => b.av).map((b) => b.av)]), bg: new Set(['', ...got.filter((b) => b.bg).map((b) => b.bg)]) };
+    return { av: new Set([...AV_FREE, ...got.filter((b) => b.av).map((b) => b.av)]), bg: new Set(['', ...got.filter((b) => b.bg).map((b) => b.bg)]), wall: new Set([...WALL_FREE, ...got.filter((b) => b.wall).map((b) => b.wall)]) };
   }
   // the nearest locked badge (by how far along it is), for "next reward" hints
   function nextBadge(x) {
@@ -531,11 +539,12 @@
     for (const b of fresh) S.seen[b.id] = Date.now();
     save(); celebrate(fresh);
   }
+  const wallOk = (id) => (C ? unlocked().wall.has(id) : WALL_FREE.includes(id));
   function setProf(k, v) { S.prof = { ...(S.prof || {}), [k]: v }; S.pT = Date.now(); applyTheme(); save(); }
 
   function avatarEl(id, size, email) {
-    const art = window.KURZ_ART && window.KURZ_ART.avatars[id];
-    const el = h('span', { class: 'av av-' + (size || 'md'), 'aria-hidden': 'true' });
+    id = avId(id); const art = window.KURZ_ART && window.KURZ_ART.avatars[id];
+    const el = h('span', { class: 'av av-' + (size || 'md') + (art ? ' rar-' + rarityOf(id) : ''), 'aria-hidden': 'true' });
     // gradient ids get a per-copy suffix: the same picture can sit in a hidden top bar, where Chrome would not paint shared ids
     if (art) { const k = '-' + (++avatarEl.n); el.innerHTML = art.replace(/id="([^"]+)"/g, (m, x) => 'id="' + x + k + '"').replace(/url\(#([^)]+)\)/g, (m, x) => 'url(#' + x + k + ')').replace(/href="#([^"]+)"/g, (m, x) => 'href="#' + x + k + '"'); } else el.append(h('b', null, ((email || Sync.email || '?')[0] || '?').toUpperCase()));
     return el;
@@ -546,7 +555,7 @@
     const b = bgById(id);
     return h('span', { class: 'bg-sw bg-sw-' + (size || 'md'), 'aria-hidden': 'true', style: `--sw:${b.l};--sw-d:${b.d};${b.id ? `background-image:url("${bgImg(b.id, true)}")` : ''}` });
   }
-  const rewardEl = (b, size) => (b.av ? avatarEl(b.av, size) : h('span', { class: 'av av-' + (size || 'md') + ' trophy', 'aria-hidden': 'true' }, icon('star')));
+  const rewardEl = (b, size) => (b.av ? avatarEl(b.av, size) : b.wall ? h('span', { class: 'av av-' + (size || 'md') + ' wall-rw', 'aria-hidden': 'true', style: `background-image:url("assets/bg/${b.wall}-mini.webp")` }) : h('span', { class: 'av av-' + (size || 'md') + ' trophy', 'aria-hidden': 'true' }, icon('star')));
   // the colour theme of a background: the same roles as the old-rose default, in the picture's hue
   function themeVars(H, C, dark) {
     const k = (x) => Math.round(x * C), hs = (sat, l, a) => (a == null ? `hsl(${H} ${sat}% ${l}%)` : `hsl(${H} ${sat}% ${l}% / ${a})`);
@@ -616,6 +625,7 @@
   const readLook = () => { try { return JSON.parse(localStorage.getItem(LOOK_KEY) || 'null'); } catch (e) { return null; } };
   const signedOut = () => !!window.KurzCloud && !Sync.uid;
   function applyProfile() {
+    if (S.prof && AV_OLD[S.prof.av]) S.prof = { ...S.prof, av: AV_OLD[S.prof.av] };
     const u = C ? unlocked() : { av: new Set(AV_FREE), bg: new Set(['']) }, p = S.prof || {};
     const look = signedOut() ? readLook() : null;
     const bg = look ? (BGS.some((b) => b.id === look.bg) ? look.bg : '') : u.bg.has(p.bg) ? p.bg : '';
@@ -638,6 +648,7 @@
     const close = () => { m.classList.add('out'); setTimeout(() => m.remove(), 200); };
     const use = first.av
       ? h('button', { class: 'btn accent', type: 'button', onclick: () => { setProf('av', first.av); close(); toast('Profilovka nastavena'); } }, 'Nastavit jako profilovku')
+      : first.wall ? h('button', { class: 'btn accent', type: 'button', onclick: () => { S.settings.wall = first.wall; S.sT = Date.now(); applyTheme(); save(); close(); toast('Tapeta nastavena'); } }, 'Nastavit tapetu')
       : null;
     const m = h('div', { class: 'reward-modal', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Nová odměna' },
       h('div', { class: 'reward-card' }, confetti(),
@@ -645,7 +656,7 @@
         h('div', { class: 'reward-hero' }, rewardEl(first, 'xl')),
         h('h2', null, first.name),
         h('p', null, first.how),
-        h('p', { class: 'reward-got' }, 'Získáváš ' + rewardName(first).replace(/^profilovka/, 'profilovku').replace(/^trofej/, 'trofej')),
+        h('p', { class: 'reward-got' }, 'Získáváš ' + rewardName(first).replace(/profilovka/, 'profilovku').replace(/^tapeta/, 'tapetu')),
         n > 1 ? h('div', { class: 'reward-more' }, list.slice(1).map((b) => h('div', { class: 'reward-mini' }, rewardEl(b, 'sm'), h('span', null, h('b', null, b.name), h('small', null, rewardName(b)))))) : null,
         h('div', { class: 'row reward-actions' }, use, h('button', { class: 'btn', type: 'button', onclick: close }, 'Pokračovat')),
         h('a', { href: '#profil', onclick: () => close() }, 'Všechny odměny v profilu')));
@@ -744,7 +755,7 @@
           h('div', { class: 'card kpi' }, h('span', { class: 'eyebrow' }, 'Ověření lekcí'), h('b', { class: 'num' }, avgCheck == null ? '–' : avgCheck + ' %'), h('span', { class: 'muted' }, checks.length ? `průměr z ${checks.length} · ${x.perfect}× na 100 %` : 'zatím žádné')),
           h('div', { class: 'card kpi' }, h('span', { class: 'eyebrow' }, 'Simulace přijímaček'), h('b', { class: 'num' }, S.tests.length ? x.bestExam + ' %' : '–'), h('span', { class: 'muted' }, S.tests.length ? `nejlépe · ${S.tests.length}× zkoušeno` : 'zatím nezkoušeno'))),
         recent.length ? h('div', { class: 'card stack' }, h('h3', null, 'Poslední ověření a testy'), h('table', { class: 'num-table' }, h('tbody', null, recent.map((e) => h('tr', null, h('td', null, nameOf(e)), h('td', { class: 'muted', style: 'white-space:nowrap' }, new Date(e.ts).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric' })), h('td', { class: 'v' }, scoreOf(e) + ' %')))))) : null),
-      h('section', { class: 'stack' }, h('h2', null, 'Odznaky'), h('p', { class: 'muted' }, 'Za odznaky dostaneš nové profilovky a trofeje do sbírky. Tapetu si vybereš kdykoli v Nastavení.'), h('div', { class: 'badge-grid' }, B.map(badgeCard))),
+      h('section', { class: 'stack' }, h('h2', null, 'Odznaky'), h('p', { class: 'muted' }, 'Za odznaky dostaneš nové profilovky a tapety. Čím těžší odznak, tím vzácnější profilovka: běžná, vzácná, epická, legendární.'), h('div', { class: 'badge-grid' }, B.map(badgeCard))),
       h('section', { class: 'stack', id: 'sbirka' }, h('h2', null, 'Profilovka'), avGrid, h('h2', null, 'Tapeta'), h('div', { class: 'card' }, wallPicker())));
     main.append(wrap);
     const ro = new ResizeObserver(() => { const w = timeBox.clientWidth; if (chart && w && Math.abs(w - lastW) > 4) { lastW = w; chart._draw(); } });
@@ -943,10 +954,11 @@
       case 'keypoints': return h('div', { class: 'blk-key' }, h('h4', null, b.title || 'Zapamatuj si'), h('ul', null, (b.items || []).map((i) => h('li', { html: mdInline(i) }))));
       case 'definition': return h('dl', { class: 'blk-def' }, h('dt', null, b.term), h('dd', { html: mdInline(b.md) }));
       case 'table': return h('div', { class: 'blk-table' }, b.title ? h('h4', null, b.title) : null, h('div', { class: 'tbl' }, h('table', null, h('thead', null, h('tr', null, (b.headers || []).map((x) => h('th', { html: mdInline(x) })))), h('tbody', null, (b.rows || []).map((r) => h('tr', null, r.map((x) => h('td', { html: mdInline(x) }))))))));
-      case 'steps': return h('div', { class: 'blk-steps' }, b.title ? h('h4', null, b.title) : null, h('ol', null, (b.items || []).map((i) => h('li', null, h('div', null, i.label ? h('b', null, i.label) : null, h('span', { html: mdInline(i.md || i.text || '') }))))));
+      case 'steps': return h('div', { class: 'blk-steps' }, b.title ? h('h4', null, b.title) : null, h('ol', null, (b.items || []).map((i) => h('li', null, h('div', null, i.label ? h('b', null, String(i.label).replace(/^\d+\.\s+/, '')) : null, h('span', { html: mdInline(i.md || i.text || '') }))))));
       case 'compare': return h('div', { class: 'blk-compare' }, [b.left, b.right].filter(Boolean).map((s) => h('div', null, h('h4', null, s.title), h('ul', null, (s.items || []).map((i) => h('li', { html: mdInline(i) }))))));
       case 'tip': return h('div', { class: 'blk-tip' }, icon('bulb'), h('div', { html: mdInline(b.md || b.text || '') }));
       case 'extra': return h('div', { class: 'blk-extra' }, h('span', { class: 'extra-tag' }, icon('book'), 'Nad rámec prezentací · opírá se o: ' + (b.basis || 'doporučenou literaturu')), b.title ? h('h4', null, b.title) : null, b.md ? h('div', { class: 'blk-text', html: md(b.md) }) : null, b.items && b.items.length ? h('ul', null, b.items.map((i) => h('li', { html: mdInline(i) }))) : null);
+      case 'graf': case 'kalkulacka': case 'matice': case 'retez': case 'schema': return window.KurzGrafy ? window.KurzGrafy[b.type](b, h, md) : null;
       default: return b.md ? h('div', { class: 'blk-text', html: md(b.md) }) : null;
     }
   }
@@ -1412,9 +1424,13 @@
     applyProfile();
   }
   function wallPicker() {
-    return h('div', { class: 'wall-grid' }, WALLS.map(([id, name]) => h('button', { type: 'button', class: 'wall-pick', 'aria-pressed': String((S.settings.wall || 'noc') === id),
-      onclick: (e) => { S.settings.wall = id; S.sT = Date.now(); applyTheme(); save(); $$('.wall-pick').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.w === id))); }, 'data-w': id },
-      h('i', { style: `background-image:url("assets/bg/${id}-mini.webp")` }), name)));
+    const cur = S.settings.wall || 'noc', B = C ? badges() : [];
+    return h('div', { class: 'wall-grid' }, WALLS.map(([id, name]) => {
+      const ok = wallOk(id) || id === cur, b = B.find((y) => y.wall === id);
+      return h('button', { type: 'button', class: 'wall-pick', 'aria-pressed': String(cur === id), disabled: !ok, title: ok ? name : 'Odemkne odznak ' + (b ? b.name + ': ' + b.how : ''),
+        onclick: (e) => { S.settings.wall = id; S.sT = Date.now(); applyTheme(); save(); $('.wall-pick').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.w === id))); }, 'data-w': id },
+        h('i', { style: `background-image:url("assets/bg/${id}-mini.webp")` }), h('span', null, name), ok ? null : h('span', { class: 'lock' }, icon('lock')), ok || !b ? null : h('small', { class: 'wall-how' }, b.name));
+    }));
   }
   function viewSettings(main) {
     const date = h('input', { type: 'date', id: 'set-date', value: S.settings.testDate || '' });
@@ -1434,7 +1450,7 @@
           h('div', { class: 'row', style: 'gap:8px' }, h('button', { class: 'btn small', type: 'button', onclick: () => setDate('2027-01-21') }, '21. 1. 2027 (letní semestr)'), h('button', { class: 'btn small', type: 'button', onclick: () => setDate('2027-06-16') }, '16. 6. 2027 (zimní semestr)'))),
         h('div', { class: 'field' }, h('label', { for: 'set-new' }, 'Nových kartiček denně (nejméně)'), per,
           newPerDay() > (S.settings.newPerDay || 25) ? h('span', { class: 'muted', style: 'font-size:var(--t-xs)' }, `Podle termínu zkoušky kurz dnes pustí až ${newPerDay()} nových kartiček, aby do zkoušky přišly na řadu všechny.`) : null)),
-      h('div', { class: 'card stack' }, h('h3', null, 'Tapeta'), wallPicker(),
+      h('div', { class: 'card stack' }, h('h3', null, 'Tapeta'), h('p', { class: 'muted s' }, 'Pět tapet je volných, dalších devět odemykají odznaky v profilu.'), wallPicker(),
         segField('Sklo', [['clear', 'průhledné'], ['frost', 'matné']], S.settings.glass === 'frost' ? 'frost' : 'clear', (v) => { S.settings.glass = v; S.sT = Date.now(); applyTheme(); save(); })),
       h('div', { class: 'card stack' }, h('h3', null, 'Účet a uložení pokroku'),
         Sync.uid ? h('p', null, 'Přihlášeno jako ', h('b', null, Sync.email), '. Pokrok se ukládá do účtu a je stejný na každém zařízení, kde se přihlásíš.') : h('p', { class: 'muted' }, 'Pokrok je jen v tomto prohlížeči.'),
@@ -1446,6 +1462,7 @@
           imp, h('div', null, h('button', { class: 'btn', type: 'button', onclick: () => { try { const other = JSON.parse(decodeURIComponent(escape(atob(imp.value.trim())))); S = merge(S, Object.assign(blank(), other)); save(); applyTheme(); toast('Záloha nahrána'); go('domu'); } catch (e) { toast('Kód se nepodařilo načíst. Zkontroluj, že je celý.'); } } }, 'Nahrát zálohu'))),
         h('details', { class: 'old-import' }, h('summary', null, 'Jak přidat kurz na plochu'), installGuide())),
       h('div', { class: 'card stack' }, h('h3', null, 'Začít znovu'), h('p', { class: 'muted' }, 'Smaže přečtené lekce, kartičky, odpovědi i výsledky testů. Termín zkoušky a tapeta zůstanou.'), h('div', null, resetBtn)),
+      h('p', { class: 'muted', style: 'font-size:var(--t-xs)' }, 'Ikony profilovek: game-icons.net (Lorc, Delapouite, DarkZaitzev), licence CC BY 3.0.'),
       h('p', { class: 'muted', style: 'font-size:var(--t-xs)' }, 'Obsah vychází z přednáškových prezentací (marketing, management, makroekonomie), oficiálního vzorového testu FPH 2024 a doporučené literatury FPH: Karlíček – Základy marketingu (2018), Cejthamr, Dědina – Management a organizační chování (2010), Pavelka – Makroekonomie: základní kurz (2007). Teorie nad rámec prezentací je v lekcích označená.')));
   }
 
