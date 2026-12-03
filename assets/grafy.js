@@ -1,5 +1,5 @@
 /* Grafy, kalkulačky, matice a řetězce pro lekce (vlastní SVG, bez knihoven).
-   Bloky: graf (křivky s rovnováhami a kroky), kalkulacka (posuvníky + vzorce + graf), matice (tabulka se šipkami), retez (příčina → následek).
+   Bloky: graf, kalkulacka, matice, retez, schema, kvadrant (matice s osami), pyramida, cyklus, osa (časová osa).
    Formát bloků je popsaný v content/SCHEMA.md. */
 (() => {
   'use strict';
@@ -63,6 +63,16 @@
     }
     return s;
   }
+  // positioning map: axes cross in the middle, each end has its own label; x = [left, right], y = [bottom, top]
+  function axesCross(x, y, quads, id) {
+    const cx = ML + PW / 2, cy = MT + PH / 2, X = [].concat(x || ['', '']), Y = [].concat(y || ['', '']);
+    let s = `<defs><marker id="ah${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>`;
+    if (quads) [[ML + 8, MT + 22, 'start'], [ML + PW - 4, MT + 22, 'end'], [ML + 8, MT + PH - 10, 'start'], [ML + PW - 4, MT + PH - 10, 'end']].forEach(([qx, qy, an], k) => { if (quads[k]) s += `<text class="g-quad" x="${qx}" y="${qy}" text-anchor="${an}">${esc(quads[k])}</text>`; });
+    s += `<g class="g-axes"><path d="M${ML} ${cy}H${ML + PW}" marker-start="url(#ah${id})" marker-end="url(#ah${id})"/><path d="M${cx} ${MT + PH}V${MT}" marker-start="url(#ah${id})" marker-end="url(#ah${id})"/></g>`;
+    s += `<text class="g-axl" x="${ML + 2}" y="${cy + 18}">${esc(X[0])}</text><text class="g-axl" x="${ML + PW - 2}" y="${cy + 18}" text-anchor="end">${esc(X[1])}</text>`;
+    s += `<text class="g-axl" x="${cx + 8}" y="${MT + 8}">${esc(Y[1])}</text><text class="g-axl" x="${cx + 8}" y="${MT + PH - 2}">${esc(Y[0])}</text>`;
+    return s;
+  }
   const colorOf = (c) => 'g-c' + (c || 1);
   function curveSvg(S, def, style, m, cls) {
     const end = def.lxy || (def.lpos === 'start' ? S[0] : S[S.length - 1]);
@@ -78,7 +88,7 @@
       if (lab.x != null) s += `<text class="g-gl" x="${x.toFixed(1)}" y="${MT + PH + 15}" text-anchor="middle">${esc(fmt ? fmt(lab.x) : lab.x)}</text>`;
       if (lab.y != null) s += `<text class="g-gl" x="${ML - 5}" y="${(y + 4).toFixed(1)}" text-anchor="end">${esc(fmt ? fmt(lab.y) : lab.y)}</text>`;
     }
-    s += `<circle class="g-pt" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5"/>`;
+    s += `<circle class="g-pt${lab.hi ? ' g-pt-hi' : ''}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5"/>`;
     if (lab.label) { const [dx, dy] = lab.loff || [8, -8]; s += `<text class="g-ptl" x="${(x + dx).toFixed(1)}" y="${(y + dy).toFixed(1)}" ${dx < 0 ? 'text-anchor="end"' : ''}>${esc(lab.label)}</text>`; }
     return s;
   }
@@ -101,7 +111,7 @@
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('class', 'g-svg'); svg.setAttribute('role', 'img');
     const cap = h('div', { class: 'g-cap' });
     let i = 0, raf = 0;
-    const base = axes(m, b.x || '', b.y || '', id) + `<defs><marker id="aa${id}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" class="g-ahead"/></marker></defs>`;
+    const base = (b.axes === 'kriz' ? axesCross(b.x, b.y, b.quads, id) : axes(m, b.x || '', b.y || '', id)) + `<defs><marker id="aa${id}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" class="g-ahead"/></marker></defs>`;
     function frame(step, mix) {
       const show = (step.show || all).map(norm);
       let s = base;
@@ -269,11 +279,104 @@
       const svg = document.createElementNS(NS, 'svg');
       svg.setAttribute('viewBox', `0 0 ${VW} ${VH}`); svg.setAttribute('class', 'g-svg s-diag'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', b.title || 'Schéma');
       svg.style.maxWidth = VW * 1.25 + 'px';
+      // below ~70 % of its size the box text gets unreadably small: a wide diagram scrolls sideways on a phone instead
+      svg.style.minWidth = Math.round(VW * 0.7) + 'px';
       svg.innerHTML = s;
-      body = h('div', { class: 'g-box' }, svg);
+      body = h('div', { class: 'g-box s-scroll' }, svg);
+      if (cols >= 3) body = [body, h('p', { class: 's-swipe', 'aria-hidden': 'true' }, '↔ Schéma posuneš prstem do strany.')];
     }
     return h('figure', { class: 'blk-graf blk-schema' }, b.title ? h('h4', null, b.title) : null, b.md ? h('div', { class: 'blk-text', html: md(b.md) }) : null, body, b.note ? h('figcaption', { class: 'g-note', html: inl(b.note) }) : null);
   }
 
-  window.KurzGrafy = { graf, kalkulacka, matice, retez, schema, _evalExpr: evalExpr, _intersect: intersect, _sample: sample };
+  // ---------- shared: tap a part of a picture → its explanation below ----------
+  const inlOf = (md) => (s) => arrows(md(s).replace(/^<p>|<\/p>$/g, ''));
+  function detail(h, md, hint) {
+    const inl = inlOf(md), idle = () => h('span', { class: 'd-hint' }, hint);
+    const panel = h('div', { class: 'd-panel', 'aria-live': 'polite' }, idle());
+    let cur = null;
+    return {
+      panel,
+      pick(btn, it) {
+        if (cur) cur.setAttribute('aria-pressed', 'false');
+        if (cur === btn) { cur = null; panel.replaceChildren(idle()); return; }
+        cur = btn; btn.setAttribute('aria-pressed', 'true');
+        panel.replaceChildren(...[h('b', { html: inl(it.label) }), it.md ? h('div', { html: md(it.md) }) : null].filter(Boolean));
+      },
+    };
+  }
+  // a part is a button only when it has something to explain
+  function part(h, D, cls, it, kids, style) {
+    if (!D || !it.md) return h('div', { class: cls, style }, kids);
+    const btn = h('button', { type: 'button', class: cls + ' d-tap', style, 'aria-pressed': 'false', onclick: () => D.pick(btn, it) }, kids);
+    return btn;
+  }
+  const head = (b, h, md) => [b.title ? h('h4', null, b.title) : null, b.md ? h('div', { class: 'blk-text', html: md(b.md) }) : null];
+  const foot = (b, h, md) => (b.note ? h('figcaption', { class: 'g-note', html: inlOf(md)(b.note) }) : null);
+
+  // ---------- block: kvadrant (2×2 or bigger matrix with axes: BCG, Ansoff, SWOT, …) ----------
+  function kvadrant(b, h, md) {
+    const inl = inlOf(md), cols = b.cols || 2, cells = b.cells || [];
+    const D = cells.some((c) => c.md) ? detail(h, md, b.hint || 'Klepni na pole matice.') : null;
+    const grid = h('div', { class: 'q-grid' + (b.x || cols < 3 ? '' : ' q-free'), style:`grid-template-columns:repeat(${cols},minmax(0,1fr))` },
+      cells.map((c) => part(h, D, 'q-cell' + (c.hi ? ' q-hi' : '') + (c.color ? ' q-c' + c.color : ''), c, [h('b', { html: inl(c.label) }), c.sub ? h('span', { html: inl(c.sub) }) : null])));
+    const x = b.x, y = b.y;
+    // the y axis name sits above the grid (a rotated one would collide with the end labels in a low grid)
+    const yName = y ? h('div', { class: 'q-yl' }, '↑ ' + (y.label || '')) : null;
+    const yAx = y ? h('div', { class: 'q-y', 'aria-hidden': 'true' }, h('i', null, y.to || ''), h('i', null, y.from || '')) : null;
+    const xAx = x ? h('div', { class: 'q-x', 'aria-hidden': 'true' }, h('i', null, x.from || ''), h('b', null, (x.label || '') + ' →'), h('i', null, x.to || '')) : null;
+    const wrap = h('div', { class: 'q-wrap' + (yAx ? '' : ' q-noy') }, yAx ? h('span') : null, yName, yAx, grid, yAx ? h('span') : null, xAx);
+    return h('figure', { class: 'blk-graf blk-kvadrant' }, ...head(b, h, md), wrap, D ? D.panel : null, foot(b, h, md));
+  }
+
+  // ---------- block: pyramida (levels from the top down: Maslow, Carroll, levels of management) ----------
+  function pyramida(b, h, md) {
+    const inl = inlOf(md), L = b.levels || [], n = L.length, inv = !!b.inverted, step = n > 1 ? 62 / (n - 1) : 0;
+    const D = L.some((x) => x.md) ? detail(h, md, b.hint || 'Klepni na patro pyramidy.') : null;
+    // the narrowest level is 38 % wide on a wide screen and 64 % on a phone (so its words still fit); CSS picks the set
+    const shape = (r, min) => {
+      const st = n > 1 ? (100 - min) / (n - 1) : 0, w = min + st * r, cut = ((st / 2) / w) * 100;
+      const poly = inv ? `0 0,100% 0,${(100 - cut).toFixed(1)}% 100%,${cut.toFixed(1)}% 100%` : `${cut.toFixed(1)}% 0,${(100 - cut).toFixed(1)}% 0,100% 100%,0 100%`;
+      return { w: w.toFixed(1) + '%', clip: `polygon(${poly})`, pad: `calc(${(st / 2).toFixed(1)}% + 10px)` };
+    };
+    const rows = L.map((it, k) => {
+      const r = inv ? n - 1 - k : k, d = shape(r, 38), m = shape(r, 64);
+      return part(h, D, 'p-lvl' + (it.hi ? ' p-hi' : ''), it, [h('b', { html: inl(it.label) }), it.sub ? h('span', { html: inl(it.sub) }) : null],
+        `--wd:${d.w};--cd:${d.clip};--pd:${d.pad};--wm:${m.w};--cm:${m.clip};--pm:${m.pad};--k:${n > 1 ? (r / (n - 1)).toFixed(2) : 1}`);
+    });
+    return h('figure', { class: 'blk-graf blk-pyr' }, ...head(b, h, md), h('div', { class: 'p-stack' }, rows), D ? D.panel : null, foot(b, h, md));
+  }
+
+  // ---------- block: cyklus (steps that repeat in a circle: PDCA, management functions) ----------
+  function cyklus(b, h, md) {
+    const inl = inlOf(md), items = b.items || [], n = items.length, id = ++uid;
+    const D = items.some((x) => x.md) ? detail(h, md, b.hint || 'Klepni na krok cyklu.') : null;
+    const VH = 84, cx = 50, cy = 42, rx = 33, ry = 30, bw = n <= 4 ? 34 : n === 5 ? 30 : 27, bh = 15;
+    const at = (t) => [cx + rx * Math.cos(t), cy + ry * Math.sin(t)], ang = (k) => -Math.PI / 2 + (2 * Math.PI * k) / n;
+    const C = items.map((_, k) => at(ang(k)));
+    const inside = (p, c) => Math.abs(p[0] - c[0]) < bw / 2 + 1.5 && Math.abs(p[1] - c[1]) < bh / 2 + 1.5;
+    let s = `<defs><marker id="ca${id}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" class="g-ahead"/></marker></defs>`;
+    for (let k = 0; k < n; k++) {
+      const a = C[k], z = C[(k + 1) % n], t0 = ang(k), t1 = ang(k + 1), P = [];
+      for (let j = 0; j <= 60; j++) { const p = at(t0 + ((t1 - t0) * j) / 60); if (!inside(p, a) && !inside(p, z)) P.push(p); }
+      if (P.length > 2) s += `<path class="c-arc" d="${P.map((p, j) => (j ? 'L' : 'M') + p[0].toFixed(2) + ' ' + p[1].toFixed(2)).join('')}" marker-end="url(#ca${id})"/>`;
+    }
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', `0 0 100 ${VH}`); svg.setAttribute('class', 'c-svg'); svg.setAttribute('aria-hidden', 'true'); svg.innerHTML = s;
+    const boxes = items.map((it, k) => part(h, D, 'c-box' + (it.hi ? ' c-hi' : ''), it, [h('em', null, String(k + 1)), h('b', { html: inl(it.label) })],
+      `left:${C[k][0].toFixed(2)}%;top:${((C[k][1] / VH) * 100).toFixed(2)}%;width:${bw}%`));
+    const ring = h('div', { class: 'c-ring' + (n >= 5 ? ' c-many' : ''), style: `aspect-ratio:100/${VH}`, role: 'group', 'aria-label': (b.title || 'Cyklus') + ', ' + n + ' kroků, poslední navazuje na první' },
+      svg, b.center ? h('div', { class: 'c-center', html: inl(b.center) }) : null, boxes, h('div', { class: 'c-again', 'aria-hidden': 'true' }, '↺ a znovu od kroku 1'));
+    return h('figure', { class: 'blk-graf blk-cyklus' }, ...head(b, h, md), ring, D ? D.panel : null, foot(b, h, md));
+  }
+
+  // ---------- block: osa (timeline: history of schools of thought, stages that follow each other) ----------
+  function osa(b, h, md) {
+    const inl = inlOf(md);
+    return h('figure', { class: 'blk-graf blk-osa' }, ...head(b, h, md),
+      h('ol', { class: 'o-list' }, (b.items || []).map((it) => h('li', { class: it.hi ? 'o-hi' : null },
+        it.when ? h('span', { class: 'o-when' }, it.when) : null, h('b', { html: inl(it.label) }), it.md ? h('div', { class: 'o-md', html: md(it.md) }) : null))),
+      foot(b, h, md));
+  }
+
+  window.KurzGrafy = { graf, kalkulacka, matice, retez, schema, kvadrant, pyramida, cyklus, osa, _evalExpr: evalExpr, _intersect: intersect, _sample: sample };
 })();

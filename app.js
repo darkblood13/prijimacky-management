@@ -958,7 +958,7 @@
       case 'compare': return h('div', { class: 'blk-compare' }, [b.left, b.right].filter(Boolean).map((s) => h('div', null, h('h4', null, s.title), h('ul', null, (s.items || []).map((i) => h('li', { html: mdInline(i) }))))));
       case 'tip': return h('div', { class: 'blk-tip' }, icon('bulb'), h('div', { html: mdInline(b.md || b.text || '') }));
       case 'extra': return h('div', { class: 'blk-extra' }, h('span', { class: 'extra-tag' }, icon('book'), 'Nad rámec prezentací · opírá se o: ' + (b.basis || 'doporučenou literaturu')), b.title ? h('h4', null, b.title) : null, b.md ? h('div', { class: 'blk-text', html: md(b.md) }) : null, b.items && b.items.length ? h('ul', null, b.items.map((i) => h('li', { html: mdInline(i) }))) : null);
-      case 'graf': case 'kalkulacka': case 'matice': case 'retez': case 'schema': return window.KurzGrafy ? window.KurzGrafy[b.type](b, h, md) : null;
+      case 'graf': case 'kalkulacka': case 'matice': case 'retez': case 'schema': case 'kvadrant': case 'pyramida': case 'cyklus': case 'osa': return window.KurzGrafy ? window.KurzGrafy[b.type](b, h, md) : null;
       default: return b.md ? h('div', { class: 'blk-text', html: md(b.md) }) : null;
     }
   }
