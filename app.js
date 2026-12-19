@@ -674,7 +674,7 @@
     const P = progressOf(S), best = isTopic ? P.topic[t.id].best : P.mod[id].best;
     const back = isTopic ? { href: 'tema-' + t.id, label: t.title } : { href: 'lekce', label: 'Lekce' };
     const lessonsLeft = isTopic ? P.topic[t.id].L - P.topic[t.id].done : P.mod[id].L - P.mod[id].done;
-    main.append(h('div', { class: 'wrap' },
+    main.append(h('div', { class: 'wrap focus-wrap' },
       h('a', { class: 'back', href: '#' + back.href }, icon('left'), back.label),
       h('div', { class: 'page-head' }, h('span', { class: 'eyebrow' }, isTopic ? `${modName(t.module)} · test tématu` : 'Test modulu'), h('h1', null, isTopic ? short(t) : 'Modul ' + id + ' celý'),
         h('p', null, isTopic ? `${n} otázek z celého tématu. Výsledek uvidíš po odevzdání. Do pokroku se počítá od ${PASS} %.` : `${n} otázek ze všech témat modulu (${topicsOf(id).map(short).join(', ')}). Výsledek uvidíš po odevzdání. Do pokroku se počítá od ${PASS} %.`)),
@@ -921,7 +921,7 @@
 
   // ---------- views: lessons ----------
   function viewLessons(main) {
-    main.append(h('div', { class: 'wrap' },
+    main.append(h('div', { class: 'wrap lessons-wrap' },
       h('div', { class: 'page-head' }, h('span', { class: 'eyebrow' }, 'Obsah kurzu'), h('h1', null, 'Lekce'), h('p', null, 'Látka k přijímací zkoušce: marketing, management a makroekonomie. Každou lekci zakončuje krátké ověření, každé téma test tématu a každý modul test modulu. Části označené „Nad rámec prezentací“ jdou nad podklady a opírají se o doporučenou literaturu FPH.')),
       modules().map((m) => [topicsOf(m).map((t) => topicBlock(t)), moduleTestCard(m)])));
   }
@@ -937,7 +937,7 @@
   }
   function viewTopic(main, t) {
     const s = topicStats(t);
-    main.append(h('div', { class: 'wrap' },
+    main.append(h('div', { class: 'wrap topic-wrap' },
       h('a', { class: 'back', href: '#lekce' }, icon('left'), 'Všechny lekce'),
       h('div', { class: 'page-head' }, h('span', { class: 'eyebrow' }, modName(t.module)), h('h1', null, t.title), h('p', null, t.summary)),
       h('div', { class: 'tiles' },
@@ -962,12 +962,22 @@
       default: return b.md ? h('div', { class: 'blk-text', html: md(b.md) }) : null;
     }
   }
+  // desktop only (CSS hides it on narrower screens): the topic's lessons next to the open lesson
+  function lessonRail(t, l) {
+    const s = topicStats(t);
+    return h('aside', { class: 'card lesson-rail', 'aria-label': 'Lekce v tématu' },
+      h('span', { class: 'eyebrow' }, `V tématu · ${s.done} z ${s.L} hotovo`), h('b', null, t.title),
+      h('div', { class: 'bar' }, h('i', { style: `width:${pct(s.L ? s.done / s.L : 0)}%` })),
+      h('nav', { class: 'rail-list', 'aria-label': 'Lekce v tématu' }, t.lessons.map((x) => h('a', { class: 'rail-row', href: '#l-' + x.id, 'aria-current': x === l ? 'page' : null },
+        h('span', { class: 'mono' }, String(x._n).padStart(2, '0')), h('span', null, x.title), S.lessons[x.id] ? icon('check') : null))),
+      h('a', { class: 'btn small', href: '#testtema-' + t.id }, 'Test tématu'));
+  }
   function viewLesson(main, l) {
     const t = topicById(l._topic);
     const idx = t.lessons.indexOf(l);
     const prev = t.lessons[idx - 1], next = t.lessons[idx + 1];
     const checkQs = shuffle(t.questions.filter((q) => q.lesson === l.id)).slice(0, 5);
-    const wrap = h('div', { class: 'wrap' },
+    const wrap = h('div', { class: 'wrap lesson-wrap' },
       h('a', { class: 'back', href: '#tema-' + t.id }, icon('left'), t.title),
       h('article', { class: 'lesson lesson-sheet' },
         h('div', { class: 'page-head' }, h('span', { class: 'eyebrow' }, `${modName(t.module)} · lekce ${l._n} z ${t.lessons.length}`), h('h1', null, l.title), l.source ? h('span', { class: 'src' }, 'Zdroj: ' + l.source) : null, l.extra ? h('span', { class: 'extra-tag' }, icon('book'), 'Celá lekce je nad rámec prezentací') : null),
@@ -977,6 +987,7 @@
           checkQs.length
             ? h('button', { class: 'btn accent', onclick: () => startCheck() }, 'Ověřit si lekci (' + checkQs.length + ' ' + plural(checkQs.length, 'otázka', 'otázky', 'otázek') + ')')
             : h('button', { class: 'btn accent', onclick: () => { S.lessons[l.id] = Date.now(); markActivity(); save(); go(next ? 'l-' + next.id : 'tema-' + t.id); } }, 'Označit jako hotové'))));
+    wrap.append(lessonRail(t, l));
     main.append(wrap);
     function startCheck() {
       main.replaceChildren();
@@ -1096,7 +1107,7 @@
     const orders = new Array(qs.length).fill(null);
     const results = new Array(qs.length).fill(null);
     let i = 0, timerId = null, endAt = exam && cfg.minutes ? Date.now() + cfg.minutes * 60000 : 0;
-    const wrap = h('div', { class: 'wrap' });
+    const wrap = h('div', { class: 'wrap focus-wrap' });
     main.append(wrap);
     const top = h('div', { class: 'quiz-top' });
     const body = h('div', { class: 'card stack', style: 'gap:18px' });
@@ -1227,7 +1238,7 @@
   function viewTestSetup(main) {
     let n = 25, minutes = 0, scope = 'all';
     const last = S.tests.slice(-5).reverse();
-    main.append(h('div', { class: 'wrap' },
+    main.append(h('div', { class: 'wrap setup-wrap' },
       h('div', { class: 'page-head' }, h('span', { class: 'eyebrow' }, 'Generálka'), h('h1', null, 'Simulace přijímaček'), h('p', null, 'Test sestavený jako přijímací zkouška: otázky a–d, vždy jedna správná, 4 body za správnou odpověď, chyby se neodečítají. Hranice úspěchu je 50 % bodů. Výsledek uvidíš až po odevzdání.')),
       h('div', { class: 'card stack', style: 'gap:18px' },
         segField('Počet otázek', [[25, '25 jako u zkoušky'], [50, '50']], n, (v) => (n = v)),
@@ -1249,7 +1260,7 @@
   function viewSamples(main) {
     const best = {};
     for (const e of S.log || []) if (e.k === 's') best[e.id] = Math.max(best[e.id] ?? 0, scoreOf(e));
-    main.append(h('div', { class: 'wrap' },
+    main.append(h('div', { class: 'wrap setup-wrap' },
       h('div', { class: 'page-head' }, h('span', { class: 'eyebrow' }, 'Jako u zkoušky'), h('h1', null, 'Vzorové testy'), h('p', null, 'Otázky ve stejném pořadí a znění jako v podkladech, možnosti a–d. Po odevzdání uvidíš správné odpovědi s vysvětlením.')),
       h('div', { class: 'card stack' }, h('h3', null, 'Jak se přijímací zkouška hodnotí'), h('div', { class: 'exam-facts' }, fact('25', 'otázek a–d'), fact('4 b.', 'za správnou odpověď'), fact('0 b.', 'za chybu, nic se neodečítá'), fact('50 %', 'hranice úspěchu'))),
       (C.samples || []).map((smp) => h('div', { class: 'card stack' },
@@ -1270,7 +1281,7 @@
   function viewWrong(main) {
     const list = wrongList();
     if (!list.length) {
-      main.append(h('div', { class: 'wrap' }, h('div', { class: 'page-head' }, h('span', { class: 'eyebrow' }, 'Oprava chyb'), h('h1', null, 'Moje chyby')), h('div', { class: 'card empty' }, h('b', null, 'Zatím žádné chyby k opravě.'), h('p', null, 'Každá otázka, kterou zodpovíš špatně, se sem uloží. Odsud zmizí, až ji dvakrát za sebou zodpovíš správně.'), h('a', { class: 'btn', href: '#lekce' }, 'K lekcím'))));
+      main.append(h('div', { class: 'wrap focus-wrap' }, h('div', { class: 'page-head' }, h('span', { class: 'eyebrow' }, 'Oprava chyb'), h('h1', null, 'Moje chyby')), h('div', { class: 'card empty' }, h('b', null, 'Zatím žádné chyby k opravě.'), h('p', null, 'Každá otázka, kterou zodpovíš špatně, se sem uloží. Odsud zmizí, až ji dvakrát za sebou zodpovíš správně.'), h('a', { class: 'btn', href: '#lekce' }, 'K lekcím'))));
       return;
     }
     runQuiz(main, { title: `${list.length} ${plural(list.length, 'otázka', 'otázky', 'otázek')} k opravě`, back: { href: 'domu', label: 'Přehled' }, questions: shuffle(list).slice(0, 20), mode: 'practice', onDone: () => [h('a', { class: 'btn primary', href: '#chyby', onclick: (e) => { e.preventDefault(); route(); } }, 'Další kolo')] });
@@ -1282,7 +1293,7 @@
     let queue = shuffle(due).concat(fresh);
     const total = queue.length;
     let done = 0;
-    const wrap = h('div', { class: 'wrap' });
+    const wrap = h('div', { class: 'wrap focus-wrap' });
     main.append(wrap);
     const boxesCount = [0, 0, 0, 0, 0, 0];
     C.topics.filter((t) => !topicId || t.id === topicId).forEach((t) => t.flashcards.forEach((c) => { const s = S.cards[c.id]; boxesCount[s ? s.b : 0]++; }));
@@ -1409,7 +1420,7 @@
     const inp = h('input', { class: 'search', id: 'gl-search', type: 'search', placeholder: `Hledej mezi ${items.length} pojmy…`, autocomplete: 'off' });
     const draw = () => { const q = norm(inp.value); const f = items.filter((i) => !q || norm(i.term + ' ' + i.md).includes(q)); list.replaceChildren(...(f.length ? f.map((i) => h('div', { class: 'gl-item' }, h('b', null, i.term), h('div', { html: mdInline(i.md) }), i.l ? h('a', { href: '#l-' + i.l.id }, '→ ' + i.l.title) : null)) : [h('p', { class: 'muted' }, 'Nic nenalezeno.')])); };
     inp.addEventListener('input', draw);
-    main.append(h('div', { class: 'wrap' }, h('div', { class: 'page-head' }, h('span', { class: 'eyebrow' }, 'Rejstřík'), h('h1', null, 'Slovníček pojmů')), inp, h('div', { class: 'card' }, list)));
+    main.append(h('div', { class: 'wrap glossary-wrap' }, h('div', { class: 'page-head' }, h('span', { class: 'eyebrow' }, 'Rejstřík'), h('h1', null, 'Slovníček pojmů')), inp, h('div', { class: 'card' }, list)));
     draw();
   }
 
@@ -1443,7 +1454,7 @@
     const resetBtn = h('button', { class: 'btn', type: 'button' }, 'Smazat veškerý pokrok');
     resetBtn.addEventListener('click', () => { if (!resetArmed) { resetArmed = true; resetBtn.textContent = 'Opravdu smazat? Klepni znovu'; resetBtn.classList.add('accent'); return; } const keep = S.settings; S = blank(); S.settings = keep; S.resetAt = Date.now(); save(); toast('Pokrok smazán'); go('domu'); });
     const code = () => btoa(unescape(encodeURIComponent(JSON.stringify(S))));
-    main.append(h('div', { class: 'wrap' },
+    main.append(h('div', { class: 'wrap settings-wrap' },
       h('div', { class: 'page-head' }, h('span', { class: 'eyebrow' }, 'Nastavení'), h('h1', null, 'Nastavení')),
       h('div', { class: 'card stack', style: 'gap:18px' },
         h('div', { class: 'field' }, h('label', { for: 'set-date' }, 'Termín přijímací zkoušky'), date,
