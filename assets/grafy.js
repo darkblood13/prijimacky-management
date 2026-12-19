@@ -245,18 +245,56 @@
       b.md ? h('div', { class: 'g-note', html: md(b.md) }) : null);
   }
 
+  // ---------- shared: tap a label → its explanation opens right there (trees, nested sets, timelines with "tap": true) ----------
+  function taps(h) {
+    const all = [];
+    const btn = h('button', { type: 'button', class: 's-all', onclick: () => { const open = !all.every((x) => x.open()); all.forEach((x) => x.set(open)); sync(); } });
+    function sync() { btn.textContent = all.every((x) => x.open()) ? 'Skrýt vše' : 'Ukázat vše'; }
+    return {
+      // head = what is always visible, body = the hidden explanation; the caller puts it into the button or after it
+      add(cls, head, body, inside) {
+        const el = h('button', { type: 'button', class: cls + ' s-tap', 'aria-expanded': 'false' }, head, inside ? body : null);
+        const it = { open: () => !body.hidden, set: (v) => { body.hidden = !v; el.setAttribute('aria-expanded', String(v)); } };
+        body.hidden = true; all.push(it);
+        el.addEventListener('click', () => { it.set(!it.open()); sync(); });
+        return el;
+      },
+      foot() { if (!all.length) return null; sync(); return h('div', { class: 's-all-row' }, btn); },
+    };
+  }
+
   // ---------- block: schema (strom = tree, vnoreni = nested sets, diagram = boxes on a grid with arrows) ----------
+  // a tree is drawn sideways only while all its branches fit the width (phone, tablet held upright, narrow column);
+  // otherwise it becomes an indented list. Measured on every resize, so turning a tablet switches the layout.
+  function fitTree(el) {
+    const fit = () => {
+      if (!el.isConnected || !el.clientWidth) return;
+      // measured with every explanation open, so a tap never flips the layout
+      el.classList.remove('s-vert'); el.classList.add('s-measure');
+      const wide = matchMedia('(max-width: 560px)').matches || el.scrollWidth > el.clientWidth + 1; // a phone always gets the list
+      el.classList.remove('s-measure'); if (wide) el.classList.add('s-vert');
+    };
+    if (window.ResizeObserver) { let w = -1; new ResizeObserver(() => { if (el.clientWidth !== w) { w = el.clientWidth; fit(); } }).observe(el); }
+    else { el.classList.add('s-vert'); }
+  }
+
   function schema(b, h, md) {
     const inl = (s) => arrows(md(s).replace(/^<p>|<\/p>$/g, ''));
     let body = null;
+    const T = b.tap ? taps(h) : null;
     if (b.kind === 'strom') {
-      const node = (n, lvl) => h('li', null, h('div', { class: 's-node' + (lvl ? '' : ' s-root') + (n.hi ? ' s-hi' : '') }, h('b', { html: inl(n.label) }), n.md ? h('span', { html: inl(n.md) }) : null),
+      const box = (n, lvl) => {
+        const cls = 's-node' + (lvl ? '' : ' s-root') + (n.hi ? ' s-hi' : ''), lab = h('b', { html: inl(n.label) }), txt = n.md ? h('span', { html: inl(n.md) }) : null;
+        return T && lvl && txt ? T.add(cls, lab, txt, true) : h('div', { class: cls }, lab, txt);
+      };
+      const node = (n, lvl) => h('li', null, box(n, lvl),
         n.children && n.children.length ? h('ul', null, n.children.map((c) => node(c, lvl + 1))) : null);
       body = h('div', { class: 's-tree' }, h('ul', null, node(b.root || {}, 0)));
+      fitTree(body);
     } else if (b.kind === 'vnoreni') {
       // items from the innermost (smallest) set to the outermost
       let inner = null;
-      (b.items || []).forEach((it, k) => { inner = h('div', { class: 's-set s-l' + Math.min(k, 4) }, h('div', { class: 's-set-h' }, h('b', { html: inl(it.label) }), it.md ? h('span', { html: inl(it.md) }) : null), inner); });
+      (b.items || []).forEach((it, k) => { inner = h('div', { class: 's-set s-l' + Math.min(k, 4) }, T && it.md ? T.add('s-set-h', h('b', { html: inl(it.label) }), h('span', { html: inl(it.md) }), true) : h('div', { class: 's-set-h' }, h('b', { html: inl(it.label) }), it.md ? h('span', { html: inl(it.md) }) : null), inner); });
       body = h('div', { class: 's-nest' }, inner);
     } else {
       const CW = 180, CH = 112, BW = 132, BH = 50, nodes = {}, cols = Math.max(1, ...(b.nodes || []).map((n) => n.col + 1)), rows = Math.max(1, ...(b.nodes || []).map((n) => n.row + 1));
@@ -285,7 +323,7 @@
       body = h('div', { class: 'g-box s-scroll' }, svg);
       if (cols >= 3) body = [body, h('p', { class: 's-swipe', 'aria-hidden': 'true' }, '↔ Schéma posuneš prstem do strany.')];
     }
-    return h('figure', { class: 'blk-graf blk-schema' }, b.title ? h('h4', null, b.title) : null, b.md ? h('div', { class: 'blk-text', html: md(b.md) }) : null, body, b.note ? h('figcaption', { class: 'g-note', html: inl(b.note) }) : null);
+    return h('figure', { class: 'blk-graf blk-schema' }, b.title ? h('h4', null, b.title) : null, b.md ? h('div', { class: 'blk-text', html: md(b.md) }) : null, body, T ? T.foot() : null, b.note ? h('figcaption', { class: 'g-note', html: inl(b.note) }) : null);
   }
 
   // ---------- shared: tap a part of a picture → its explanation below ----------
@@ -371,10 +409,11 @@
 
   // ---------- block: osa (timeline: history of schools of thought, stages that follow each other) ----------
   function osa(b, h, md) {
-    const inl = inlOf(md);
+    const inl = inlOf(md), T = b.tap ? taps(h) : null;
+    const item = (it) => { const lab = h('b', { html: inl(it.label) }), txt = it.md ? h('div', { class: 'o-md', html: md(it.md) }) : null; return T && txt ? [T.add('o-tap', lab, txt, false), txt] : [lab, txt]; };
     return h('figure', { class: 'blk-graf blk-osa' }, ...head(b, h, md),
       h('ol', { class: 'o-list' }, (b.items || []).map((it) => h('li', { class: it.hi ? 'o-hi' : null },
-        it.when ? h('span', { class: 'o-when' }, it.when) : null, h('b', { html: inl(it.label) }), it.md ? h('div', { class: 'o-md', html: md(it.md) }) : null))),
+        it.when ? h('span', { class: 'o-when' }, it.when) : null, item(it)))), T ? T.foot() : null,
       foot(b, h, md));
   }
 

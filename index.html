@@ -993,31 +993,45 @@ h3 { font-weight: 600; letter-spacing: -.01em; }
 .s-tree { overflow-x: auto; padding-bottom: 4px; }
 .s-tree ul { list-style: none; margin: 0; padding: 0; display: flex; justify-content: center; gap: 10px; position: relative; padding-top: 18px; }
 .s-tree > ul { padding-top: 0; }
-.s-tree li { display: flex; flex-direction: column; align-items: center; position: relative; flex: 1 1 0; min-width: 104px; }
+.s-tree li { display: flex; flex-direction: column; align-items: center; position: relative; flex: 1 1 0; min-width: min-content; }
 .s-tree li li::before { content: ""; position: absolute; top: -18px; left: 50%; height: 18px; border-left: 2px solid var(--line); }
-.s-tree li li::after { content: ""; position: absolute; top: -18px; left: 0; right: 0; border-top: 2px solid var(--line); }
+.s-tree li li::after { content: ""; position: absolute; top: -18px; left: -5px; right: -5px; border-top: 2px solid var(--line); }
 .s-tree li li:first-child::after { left: 50%; } .s-tree li li:last-child::after { right: 50%; } .s-tree li li:only-child::after { display: none; }
 .s-tree li > ul::before { content: ""; position: absolute; top: 0; left: 50%; height: 18px; border-left: 2px solid var(--line); }
 .s-tree li > ul { width: 100%; }
 .s-node { display: grid; gap: 2px; text-align: center; padding: 8px 10px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); font-size: var(--t-xs); max-width: 220px; }
+.s-tree:not(.s-vert) .s-node { min-width: 108px; }
 .s-node b { font-size: var(--t-sm); }
 .s-node.s-root { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .s-node.s-hi { background: var(--accent-soft); border-color: var(--accent); }
 .s-tree ul { justify-content: safe center; }
-@media (max-width: 560px) {
-  .s-tree ul { display: block; padding-top: 0; }
-  .s-tree li { display: block; min-width: 0; }
-  .s-tree li li { padding-left: 20px; margin-top: 8px; }
-  .s-tree li li::before { top: -8px; bottom: 0; left: 7px; height: auto; }
-  .s-tree li li:last-child::before { bottom: auto; height: 30px; }
-  .s-tree li li::after, .s-tree li li:first-child::after, .s-tree li li:last-child::after, .s-tree li li:only-child::after { display: block; top: 22px; left: 7px; right: auto; width: 13px; }
-  .s-tree li > ul::before { display: none; }
-  .s-node { max-width: none; text-align: left; justify-items: start; }
-}
+/* a tree that does not fit sideways (assets/grafy.js measures it) becomes an indented list */
+.s-tree.s-vert { overflow-x: visible; }
+.s-tree.s-vert ul { display: block; padding-top: 0; }
+.s-tree.s-vert li { display: block; min-width: 0; }
+.s-tree.s-vert li li { padding-left: 20px; margin-top: 8px; }
+.s-tree.s-vert li li::before { top: -8px; bottom: 0; left: 7px; height: auto; }
+.s-tree.s-vert li li:last-child::before { bottom: auto; height: 30px; }
+.s-tree.s-vert li li::after, .s-tree.s-vert li li:first-child::after, .s-tree.s-vert li li:last-child::after, .s-tree.s-vert li li:only-child::after { display: block; top: 22px; left: 7px; right: auto; width: 13px; }
+.s-tree.s-vert li > ul::before { display: none; }
+.s-tree.s-vert .s-node { max-width: none; text-align: left; justify-items: start; }
 .s-nest { display: grid; }
 .s-set { border: 2px solid color-mix(in srgb, var(--accent) 55%, transparent); border-radius: 16px; padding: 10px 12px 12px; display: grid; gap: 8px; background: color-mix(in srgb, var(--accent-soft) 35%, transparent); }
 .s-set > .s-set { margin-top: 2px; }
 .s-set-h { display: grid; gap: 1px; font-size: var(--t-xs); } .s-set-h b { font-size: var(--t-sm); }
+/* tap a label → its explanation opens in place ("tap": true in the content) */
+.s-tap { font: inherit; font-size: var(--t-xs); color: inherit; cursor: pointer; min-height: 44px; align-content: center; transition: border-color .15s, background .15s; }
+.s-tap > b::after { content: "+"; margin-left: .4em; color: var(--accent); font-weight: 800; }
+.s-tap[aria-expanded="true"] > b::after { content: "−"; }
+.s-tap:focus-visible, .s-all:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.s-node.s-tap[aria-expanded="true"] { border-color: var(--accent); background: var(--accent-soft); }
+@media (hover: hover) { .s-node.s-tap:hover { border-color: var(--accent); } .s-all:hover { color: var(--accent); } }
+button.s-set-h, .o-tap { width: 100%; padding: 0; border: 0; background: none; text-align: left; }
+.o-tap { font-size: inherit; }
+.s-measure .s-tap > [hidden] { display: inline !important; }
+.s-tree.s-vert .s-node.s-tap { width: 100%; }
+.s-all-row { display: flex; justify-content: center; }
+.s-all { font: inherit; font-size: var(--t-xs); font-weight: 650; color: var(--ink-2); background: none; border: 0; min-height: 44px; padding: 0 14px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .s-l0 { background: var(--accent-soft); border-style: solid; }
 .s-diag { margin: 0 auto; }
 .s-scroll { overflow-x: auto; }
@@ -1206,7 +1220,7 @@ h3 { font-weight: 600; letter-spacing: -.01em; }
 <script src="firebase-config.js?v=1536cefde2"></script>
 <script src="vendor/cloud.js?v=d5cdd6cf2e"></script>
 <script src="assets/odmeny.js?v=c3224c274c"></script>
-<script src="assets/grafy.js?v=a6d718fa79"></script>
+<script src="assets/grafy.js?v=5ab2aaf3b6"></script>
 <script src="app.js?v=0a65817b62"></script>
 
 </body>
