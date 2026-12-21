@@ -694,6 +694,26 @@
   const testBtn = (kind, id, label, cls) => h('a', { class: 'btn small' + (cls ? ' ' + cls : ''), href: '#' + (kind === 't' ? 'testtema-' : 'testmodul-') + id }, label);
 
   // ---------- my profile: progress, activity, badges, collection ----------
+  // long collections show one row first; the rest opens with "Zobrazit více" (remembered until the page is reloaded)
+  const moreOpen = {};
+  function oneRow(key, grid) {
+    const btn = h('button', { type: 'button', class: 'btn small ghost more-btn', hidden: true });
+    const fit = () => {
+      const items = [...grid.children];
+      items.forEach((x) => x.classList.remove('more-hidden'));
+      if (!items.length || !grid.clientWidth) return;
+      const top = items[0].offsetTop, extra = items.filter((x) => x.offsetTop > top + 2);
+      btn.hidden = !extra.length;
+      if (!extra.length) return;
+      if (!moreOpen[key]) extra.forEach((x) => x.classList.add('more-hidden'));
+      btn.textContent = moreOpen[key] ? 'Zobrazit méně' : `Zobrazit více (${extra.length})`;
+    };
+    btn.addEventListener('click', () => { moreOpen[key] = !moreOpen[key]; fit(); });
+    let w = 0;
+    if (window.ResizeObserver) new ResizeObserver(() => { const nw = grid.clientWidth; if (nw && Math.abs(nw - w) > 4) { w = nw; fit(); } }).observe(grid);
+    else requestAnimationFrame(fit);
+    return [grid, btn];
+  }
   function viewProfile(main) {
     const P = progressOf(S), x = rewardCtx(S), B = badges(), earned = new Set(earnedOf(x).map((b) => b.id)), U = unlocked(), prof = S.prof || {};
     const st = streak(), activeDays = Object.values(S.days).filter((c) => c > 0).length;
@@ -756,8 +776,8 @@
           h('div', { class: 'card kpi' }, h('span', { class: 'eyebrow' }, 'Ověření lekcí'), h('b', { class: 'num' }, avgCheck == null ? '–' : avgCheck + ' %'), h('span', { class: 'muted' }, checks.length ? `průměr z ${checks.length} · ${x.perfect}× na 100 %` : 'zatím žádné')),
           h('div', { class: 'card kpi' }, h('span', { class: 'eyebrow' }, 'Simulace přijímaček'), h('b', { class: 'num' }, S.tests.length ? x.bestExam + ' %' : '–'), h('span', { class: 'muted' }, S.tests.length ? `nejlépe · ${S.tests.length}× zkoušeno` : 'zatím nezkoušeno'))),
         recent.length ? h('div', { class: 'card stack' }, h('h3', null, 'Poslední ověření a testy'), h('table', { class: 'num-table' }, h('tbody', null, recent.map((e) => h('tr', null, h('td', null, nameOf(e)), h('td', { class: 'muted', style: 'white-space:nowrap' }, new Date(e.ts).toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric' })), h('td', { class: 'v' }, scoreOf(e) + ' %')))))) : null),
-      h('section', { class: 'stack' }, h('h2', null, 'Odznaky'), h('p', { class: 'muted' }, 'Za odznaky dostaneš nové profilovky a tapety. Čím těžší odznak, tím vzácnější profilovka: běžná, vzácná, epická, legendární.'), h('div', { class: 'badge-grid' }, B.map(badgeCard))),
-      h('section', { class: 'stack', id: 'sbirka' }, h('h2', null, 'Profilovka'), avGrid, h('h2', null, 'Tapeta'), h('div', { class: 'card' }, wallPicker())));
+      h('section', { class: 'stack' }, h('h2', null, 'Odznaky'), h('p', { class: 'muted' }, 'Za odznaky dostaneš nové profilovky a tapety. Čím těžší odznak, tím vzácnější profilovka: běžná, vzácná, epická, legendární.'), ...oneRow('badges', h('div', { class: 'badge-grid' }, B.map(badgeCard)))),
+      h('section', { class: 'stack', id: 'sbirka' }, h('h2', null, 'Profilovka'), ...oneRow('av', avGrid), h('h2', null, 'Tapeta'), h('div', { class: 'card stack' }, ...oneRow('wall', wallPicker()))));
     main.append(wrap);
     const ro = new ResizeObserver(() => { const w = timeBox.clientWidth; if (chart && w && Math.abs(w - lastW) > 4) { lastW = w; chart._draw(); } });
     ro.observe(timeBox);
@@ -807,7 +827,8 @@
   ];
   let cleanup = null;
   function renderNav(cur) {
-    const tp = document.getElementById('top-profile'); if (tp) { if (cur === 'nastaveni' || cur === 'profil') tp.setAttribute('aria-current', 'page'); else tp.removeAttribute('aria-current'); }
+    const tp = document.getElementById('top-profile'); if (tp) { if (cur === 'profil') tp.setAttribute('aria-current', 'page'); else tp.removeAttribute('aria-current'); }
+    const ts = document.getElementById('top-set'); if (ts) { if (cur === 'nastaveni') ts.setAttribute('aria-current', 'page'); else ts.removeAttribute('aria-current'); }
     const side = $('#sidenav'), tab = $('#tabbar');
     side.replaceChildren(...NAV.map((n) => {
       const b = n.badge ? n.badge() : 0;
